@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-MZ">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Intro 3D animada para cabeçalhos de website e vídeos.">
+<meta name="author" content="DanielPro"><meta name="theme-color" content="#0a1020">
+<meta property="og:title" content="Intro DanielPro"><meta property="og:description" content="Intro 3D animada para cabeçalhos de website e vídeos."><meta property="og:type" content="website">
+<link rel="alternate icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ctext%20y%3D%27.9em%27%20font-size%3D%2790%27%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+<title>Intro DanielPro · DanielPro Labs</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#070716;height:100dvh;overflow:hidden;font:15px system-ui,sans-serif;color:#fff}
+canvas{display:block;width:100%;height:100%}
+nav{position:fixed;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 10px}
+button{font:inherit;color:inherit;background:#ffffff14;border:1px solid #ffffff2a;border-radius:99px;padding:9px 16px;cursor:pointer;backdrop-filter:blur(8px)}
+button:hover{background:#ffffff30}button:disabled{opacity:.5}
+.clean nav{display:none}
+#panel{position:fixed;left:14px;top:14px;width:250px;max-height:calc(100dvh - 90px);overflow:auto;background:#10122ae6;border:1px solid #ffffff22;border-radius:16px;padding:14px;display:grid;gap:8px;font-size:13px}
+#panel[hidden],.clean #panel{display:none}#panel label{display:grid;gap:3px}#panel input,#panel select{font:inherit;width:100%;padding:6px 9px;border-radius:9px;border:1px solid #ffffff2a;background:#1b1e3c;color:#fff}
+@media(max-width:700px){#panel{left:10px;right:10px;width:auto;top:auto;bottom:190px;max-height:40dvh}}
+</style>
+</head>
+<body>
+<div id="boot">A carregar…</div>
+<script>{const t0=Date.now(),b=document.getElementById("boot");const i=setInterval(()=>{if(window.__ready){b.remove();clearInterval(i)}else if(Date.now()-t0>12000){b.textContent="Não foi possível carregar o 3D. Verifique a ligação à internet e o suporte a WebGL, depois recarregue a página."}},150)}</script>
+<noscript><p style="padding:24px">É necessário activar o JavaScript.</p></noscript>
+<form id="panel" hidden>
+<label><span data-t="main"></span><input name="a" maxlength="18"></label><label><span data-t="accent"></span><input name="b" maxlength="10"></label>
+<label><span data-t="sub"></span><input name="tag" maxlength="70"></label>
+<label><span data-t="pal"></span><select name="pal"></select></label><label><span data-t="shape"></span><select name="shape"></select></label>
+<label><span data-t="fmt"></span><select name="fmt"><option value="0">Auto</option><option value="1.7777">16:9 (YouTube)</option><option value="0.5625">9:16 (Reels/TikTok)</option><option value="1">1:1</option></select></label>
+<label><span data-t="dur"></span><select name="dur"><option>6</option><option selected>8</option><option>10</option><option>15</option></select></label>
+<label><span data-t="snd"></span><select name="snd"></select></label>
+</form>
+<nav><button id="cfg"></button><button id="again"></button><button id="png">📷 PNG</button><button id="code"></button><button id="rec"></button><button id="hide"></button><button id="lang">EN</button></nav>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+// Parâmetros: ?limpo=1 esconde os botões (cabeçalho/iframe) · ?tag=Texto muda o subtítulo
+import * as THREE from 'three';
+const T={pt:{again:'↻ Repetir',cfg:'⚙ Personalizar',code:'</> Código',copied:'✓ Copiado',main:'Nome',accent:'Parte destacada',sub:'Subtítulo',pal:'Cores',shape:'Forma',fmt:'Formato',dur:'Duração do vídeo (s)',snd:'Som',pals:['Oceano e pôr-do-sol','Moçambique','Néon','Ouro','Monocromático'],shapes:['Cubos','Esferas','Cristais'],snds:['Ligado','Desligado'],rec:'● Gravar vídeo',recing:'A gravar…',hide:'Ocultar botões',tag:'Consultoria · Desenvolvimento · Ensino'},
+en:{again:'↻ Replay',cfg:'⚙ Customise',code:'</> Code',copied:'✓ Copied',main:'Name',accent:'Highlighted part',sub:'Subtitle',pal:'Colours',shape:'Shape',fmt:'Format',dur:'Video length (s)',snd:'Sound',pals:['Ocean & sunset','Mozambique','Neon','Gold','Monochrome'],shapes:['Cubes','Spheres','Crystals'],snds:['On','Off'],rec:'● Record video',recing:'Recording…',hide:'Hide buttons',tag:'Consulting · Development · Teaching'}};
+let lang='pt';try{lang=localStorage.getItem('lang')||'pt'}catch{}
+const $=s=>document.querySelector(s),q=new URLSearchParams(location.search);
+if(q.has('limpo'))document.body.classList.add('clean');
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070716);
+const cam=new THREE.PerspectiveCamera(35,1,.1,500);
+scene.add(new THREE.HemisphereLight(0xffffff,0x303060,2));
+const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(3,5,8);scene.add(key);
+const sweep=new THREE.PointLight(0xffffff,0,30,1);scene.add(sweep);
+await Promise.race([Promise.all([document.fonts.load('900 100px Montserrat'),document.fonts.load('500 40px Montserrat')]),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});
+// opções (também aceites no endereço: ?a=Daniel&b=Pro&tag=…&pal=0&shape=0)
+const O={a:'Daniel',b:'Pro',tag:'',pal:0,shape:0,fmt:'0',dur:8,snd:0};
+for(const k in O)if(q.has(k))O[k]=typeof O[k]==='number'?(+q.get(k)||0):q.get(k).slice(0,70);
+// [h0,h1] do nome · [h0,h1] do destaque · saturação
+const PALS=[[.5,.66,.93,1.1,.9],[.37,.45,.13,.0,.9],[.52,.78,.82,.95,1],[.11,.14,.07,.1,.9],[.6,.6,.6,.6,.08]];
+const GEOS=[s=>new THREE.BoxGeometry(s,s,s),s=>new THREE.SphereGeometry(s*.6,8,6),s=>new THREE.OctahedronGeometry(s*.75)];
+let mesh=null,parts=[],spanW=18;
+function build(){
+  if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}
+  const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true}),F='900 110px Montserrat, "Arial Black", sans-serif';
+  const a=O.a||(O.b?'':'DanielPro');
+  g.font=F;const w1=g.measureText(a).width,w=Math.ceil(w1+g.measureText(O.b).width)+10;c.width=w;c.height=150;
+  g.font=F;g.fillStyle='#f00';g.fillText(a,5,112);g.fillStyle='#0f0';g.fillText(O.b,5+w1,112);
+  const data=g.getImageData(0,0,w,150).data,pts=[],STEP=3,U=Math.min(18/w,.04);spanW=Math.max(w*U,8);
+  for(let y=0;y<150;y+=STEP)for(let x=0;x<w;x+=STEP){const i=(y*w+x)*4;if(data[i+3]>128)pts.push({x:(x-w/2)*U,y:(80-y)*U,pro:data[i+1]>data[i],fx:x/w,px:(x-w1)/Math.max(1,w-w1)})}
+  const size=STEP*U*.9,P=PALS[O.pal]||PALS[0],col=new THREE.Color();
+  mesh=new THREE.InstancedMesh((GEOS[O.shape]||GEOS[0])(size),new THREE.MeshStandardMaterial({roughness:.35,metalness:.25}),Math.max(1,pts.length*2));
+  mesh.count=pts.length*2;mesh.frustumCulled=false;scene.add(mesh);parts=[];
+  for(let layer=0;layer<2;layer++)pts.forEach(p=>{
+    const [h0,h1]=p.pro?[P[2],P[3]]:[P[0],P[1]],f=p.pro?p.px:p.fx;
+    col.setHSL(((h0+(h1-h0)*f)%1+1)%1,P[4],.56,THREE.SRGBColorSpace);if(layer)col.multiplyScalar(.35);
+    mesh.setColorAt(parts.length,col);
+    parts.push({to:new THREE.Vector3(p.x,p.y,-layer*size*1.1),from:new THREE.Vector3().randomDirection().multiplyScalar(14+Math.random()*16),delay:p.fx*1.3+Math.random()*.6,spin:(Math.random()-.5)*14});
+  });
+  line.material.color.setHSL(P[2]%1,P[4],.6,THREE.SRGBColorSpace);
+}
+// pó de fundo
+const dp=new Float32Array(1800).map((_,i)=>(Math.random()-.5)*[60,36,40][i%3]);
+const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
+const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0x8fa8ff,size:.09,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(dust);
+// subtítulo e linha (dentro do canvas, para aparecerem no vídeo)
+const tc=document.createElement('canvas');tc.width=1600;tc.height=120;
+const tex=new THREE.CanvasTexture(tc);tex.colorSpace=THREE.SRGBColorSpace;
+const tag=new THREE.Mesh(new THREE.PlaneGeometry(16,1.2),new THREE.MeshBasicMaterial({map:tex,transparent:true}));tag.position.y=-2.7;scene.add(tag);
+var line=new THREE.Mesh(new THREE.PlaneGeometry(10,.06),new THREE.MeshBasicMaterial({color:0xff4d8d}));line.position.y=-1.75;scene.add(line);
+function ui(){
+  const t=T[lang];document.documentElement.lang=lang==='pt'?'pt-MZ':'en';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+  const f=$('#panel').elements;for(const [n,l] of [['pal',t.pals],['shape',t.shapes],['snd',t.snds]]){f[n].replaceChildren(...l.map((x,i)=>new Option(x,i)));f[n].value=O[n]}
+  for(const k of ['again','rec','hide','cfg','code'])$('#'+k).textContent=t[k];$('#lang').textContent=lang==='pt'?'EN':'PT';
+  const x=tc.getContext('2d');x.clearRect(0,0,1600,120);x.fillStyle='#cfd6ff';x.textAlign='center';x.textBaseline='middle';x.font='500 58px Montserrat, system-ui, sans-serif';
+  x.fillText(O.tag||t.tag,800,60,1560);tex.needsUpdate=true;
+}
+function resize(){
+  let W=innerWidth,H=innerHeight;const r=+O.fmt,c=renderer.domElement;
+  if(r){if(W/H>r)W=H*r;else H=W/r}
+  renderer.setSize(W,H,false);c.style.cssText=`width:${W}px;height:${H}px;position:fixed;left:${(innerWidth-W)/2}px;top:${(innerHeight-H)/2}px`;cam.aspect=W/H;cam.updateProjectionMatrix();
+}
+const form=$('#panel');for(const k in O)if(k!=='pal'&&k!=='shape'&&k!=='snd')form.elements[k].value=O[k];
+build();addEventListener('resize',resize);resize();ui();
+form.onsubmit=e=>e.preventDefault();
+let deb;form.oninput=e=>{const n=e.target.name;if(n==='dur'||n==='snd'){O[n]=+e.target.value;return}O[n]=['pal','shape','snd','dur'].includes(n)?+e.target.value:e.target.value;clearTimeout(deb);deb=setTimeout(()=>{build();ui();resize();replay()},350)};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let start=performance.now()-(still?1e5:0);
+const o=new THREE.Object3D(),clamp=v=>Math.min(1,Math.max(0,v)),ease=v=>1-Math.pow(1-v,4);
+renderer.setAnimationLoop(now=>{
+  const t=Math.max(0,(now-start)/1000);
+  parts.forEach((p,i)=>{
+    const k=ease(clamp((t-p.delay)/2.2));
+    o.position.lerpVectors(p.from,p.to,k);
+    const s=(1-k)*p.spin;o.rotation.set(s,s*.7,0);o.scale.setScalar(.3+.7*k);
+    o.position.x+=Math.sin((1-k)*5)*(1-k)*4;
+    o.updateMatrix();mesh.setMatrixAt(i,o.matrix);
+  });
+  mesh.instanceMatrix.needsUpdate=true;
+  const cm=ease(clamp(t/4.5)),half=Math.tan(cam.fov*Math.PI/360),dist=Math.max((spanW/2+1.2)/(half*cam.aspect),5/half);
+  const an=(1-cm)*-.9+Math.sin(Math.max(0,t-4.5)*.5)*.09;
+  cam.position.set(Math.sin(an)*dist,(1-cm)*6,Math.cos(an)*dist);cam.lookAt(0,-.6,0);
+  const sw=clamp((t-3.8)/1.4);sweep.intensity=Math.sin(sw*Math.PI)*25;sweep.position.set(-12+24*sw,0,2.5);
+  const a=ease(clamp((t-3.6)/1));tag.material.opacity=a;tag.position.y=-2.9+a*.3;line.scale.x=Math.max(.001,ease(clamp((t-3.2)/1)));
+  dust.rotation.y=now*.00003;
+  renderer.render(scene,cam);
+});
+const replay=()=>start=performance.now();
+let ac=null,bus=null,dest=null;
+function sound(){
+  if(O.snd)return;
+  if(!ac){ac=new AudioContext();bus=ac.createGain();bus.gain.value=.35;bus.connect(ac.destination);dest=ac.createMediaStreamDestination();bus.connect(dest)}
+  ac.resume();const t=ac.currentTime;
+  const note=(f,at,len,type,vol,to)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t+at);if(to)o.frequency.exponentialRampToValueAtTime(to,t+at+len);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(vol,t+at+Math.min(.4,len/3));g.gain.exponentialRampToValueAtTime(.0001,t+at+len);o.connect(g).connect(bus);o.start(t+at);o.stop(t+at+len)};
+  note(60,0,3.4,'sawtooth',.18,420);[261.6,329.6,392,523.3].forEach((f,i)=>note(f,3.3+i*.09,3,'triangle',.3));note(65.4,3.3,2.6,'sine',.8);note(1046,3.9,1.4,'sine',.15,2093);
+}
+$('#again').onclick=()=>{replay();sound()};
+$('#cfg').onclick=()=>$('#panel').hidden=!$('#panel').hidden;
+$('#png').onclick=()=>{renderer.render(scene,cam);const a=document.createElement('a');a.href=renderer.domElement.toDataURL('image/png');a.download='danielpro.png';document.body.append(a);a.click();a.remove()};
+$('#code').onclick=async()=>{const u=new URL(location.href);u.search='';u.searchParams.set('limpo','1');for(const k of ['a','b','tag','pal','shape'])if(O[k]!==''&&O[k]!==0)u.searchParams.set(k,O[k]);
+  const code=`<iframe src="${u.href.replace(/&/g,'&amp;')}" title="DanielPro" style="width:100%;aspect-ratio:16/6;border:0" loading="lazy"></iframe>`;
+  try{await navigator.clipboard.writeText(code);$('#code').textContent=T[lang].copied;setTimeout(ui,1500)}catch{prompt('iframe',code)}};
+$('#hide').onclick=e=>{e.stopPropagation();document.body.classList.add('clean')};
+renderer.domElement.onclick=()=>{if(!q.has('limpo'))document.body.classList.remove('clean')};
+addEventListener('keydown',e=>{if(e.key==='h')document.body.classList.toggle('clean');if(e.key==='r')replay()});
+$('#lang').onclick=()=>{lang=lang==='pt'?'en':'pt';try{localStorage.setItem('lang',lang)}catch{}ui()};
+const mime=window.MediaRecorder&&['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+if(!mime||!renderer.domElement.captureStream)$('#rec').hidden=true;
+$('#rec').onclick=()=>{
+  const b=$('#rec'),chunks=[],stream=renderer.domElement.captureStream(60);
+  $('#panel').hidden=true;sound();if(!O.snd)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t.clone()));
+  const r=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12e6});
+  b.disabled=true;b.textContent=T[lang].recing;
+  r.ondataavailable=e=>chunks.push(e.data);
+  r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const u=URL.createObjectURL(new Blob(chunks,{type:mime})),a=document.createElement('a');a.href=u;a.download='danielpro-intro.'+(mime.includes('mp4')?'mp4':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);b.disabled=false;ui()};
+  replay();r.start();setTimeout(()=>r.stop(),O.dur*1000);
+};
+window.__ready=true;
+</script>
+<style>
+dialog{margin:auto;max-width:min(420px,92vw);border:1px solid #ffffff33;border-radius:18px;background:#10182a;color:#fff;padding:22px;font:15px/1.6 system-ui,sans-serif}dialog::backdrop{background:#000a}dialog ul{margin:10px 0 14px 18px}dialog a{color:#8fc7ff}dialog button{background:#ffffff1c;color:#fff;border:0;border-radius:99px;padding:8px 18px;cursor:pointer}
+.sx{display:inline-flex;gap:6px;vertical-align:middle}.sx button{font:inherit;color:inherit;background:#ffffff14;border:1px solid #ffffff26;border-radius:99px;padding:6px 11px;cursor:pointer;pointer-events:auto}
+#boot{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0a1020;color:#fff;font:600 16px system-ui;text-align:center;padding:24px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+#panel{position:fixed;left:14px;top:14px;width:250px;max-height:calc(100dvh - 90px);overflow:auto;background:#10122ae6;border:1px solid #ffffff22;border-radius:16px;padding:14px;display:grid;gap:8px;font-size:13px}
+#panel[hidden],.clean #panel{display:none}#panel label{display:grid;gap:3px}#panel input,#panel select{font:inherit;width:100%;padding:6px 9px;border-radius:9px;border:1px solid #ffffff2a;background:#1b1e3c;color:#fff}
+@media(max-width:700px){#panel{left:10px;right:10px;width:auto;top:auto;bottom:190px;max-height:40dvh}}
+</style>
+<dialog id="help"><h2></h2><ul></ul><p><a href="https://danielpro.dev" target="_blank" rel="noopener">danielpro.dev</a> · DanielPro Labs</p><form method="dialog"><button>OK</button></form></dialog>
+<script>
+(()=>{const I={"title": "Intro DanielPro", "pt": ["Personalize texto, cores, forma e formato.", "«Gravar» cria um vídeo com som; «PNG» tira uma fotografia.", "«Código» copia o iframe para o seu website.", "Teclas: R repete, H esconde o painel."], "en": ["Customise text, colours, shape and format.", "“Record” makes a video with sound; “PNG” takes a still.", "“Code” copies the iframe for your website.", "Keys: R replays, H hides the panel."]},d=document,h=d.querySelector('#help');
+const en=()=>d.documentElement.lang==='en';
+const box=d.createElement('span');box.className='sx';
+const mk=(t,l,f)=>{const b=d.createElement('button');b.type='button';b.textContent=t;b.title=l;b.setAttribute('aria-label',l);b.onclick=f;box.append(b);return b};
+mk('?','Ajuda / Help',()=>{h.querySelector('h2').textContent=I.title;h.querySelector('ul').replaceChildren(...(en()?I.en:I.pt).map(x=>Object.assign(d.createElement('li'),{textContent:x})));h.showModal()});
+const sh=mk('⤴','Partilhar / Share',async()=>{try{if(navigator.share)await navigator.share({title:I.title,url:location.href});else{await navigator.clipboard.writeText(location.href);sh.textContent='✓';setTimeout(()=>sh.textContent='⤴',1500)}}catch{}});
+if(d.fullscreenEnabled)mk('⛶','Ecrã inteiro / Fullscreen',()=>d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen());
+d.querySelector('#lang').after(box);
+})();
+</script>
+</body>
+</html>
