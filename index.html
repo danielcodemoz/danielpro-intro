@@ -21,7 +21,7 @@ button:hover{background:#ffffff30}button:disabled{opacity:.5}
 #panel[hidden],.clean #panel{display:none}#panel label{display:grid;gap:3px}#panel input,#panel select{font:inherit;width:100%;padding:6px 9px;border-radius:9px;border:1px solid #ffffff2a;background:#1b1e3c;color:#fff}
 @media(max-width:700px){#panel{left:10px;right:10px;width:auto;top:auto;bottom:190px;max-height:40dvh}}
 </style>
-</head>
+<style>nav{width:max-content;max-width:calc(100% - 24px);margin:auto;bottom:max(18px,env(safe-area-inset-bottom));background:#11152be8;border:1px solid #9faaf844;border-radius:18px;padding:9px;box-shadow:0 10px 40px #0006;z-index:4}nav button{border-radius:10px;min-height:43px;background:#252a46;color:#f1f2ff}nav #rec{background:#6b41c8;border-color:#a988ff;font-weight:700}#panel{background:#171b34f2!important;border-color:#8495eb66!important;box-shadow:0 10px 30px #0005;scrollbar-color:#8e9de0 #171a36}#panel input,#panel select{min-height:40px}@media(max-width:700px){nav{width:calc(100% - 18px);max-width:none;gap:5px;padding:7px}nav button{padding:8px 11px;font-size:12px}#panel{bottom:170px!important;max-height:calc(100dvh - 195px)!important}}@media(max-height:400px){#panel{top:8px!important;bottom:90px!important;max-height:none!important}}</style></head>
 <body>
 <div id="boot">A carregar…</div>
 <script>{const t0=Date.now(),b=document.getElementById("boot");const i=setInterval(()=>{if(window.__ready){b.remove();clearInterval(i)}else if(Date.now()-t0>12000){b.textContent="Não foi possível carregar o 3D. Verifique a ligação à internet e o suporte a WebGL, depois recarregue a página."}},150)}</script>
@@ -141,7 +141,7 @@ $('#code').onclick=async()=>{const u=new URL(location.href);u.search='';u.search
   try{await navigator.clipboard.writeText(code);$('#code').textContent=T[lang].copied;setTimeout(ui,1500)}catch{prompt('iframe',code)}};
 $('#hide').onclick=e=>{e.stopPropagation();document.body.classList.add('clean')};
 renderer.domElement.onclick=()=>{if(!q.has('limpo'))document.body.classList.remove('clean')};
-addEventListener('keydown',e=>{if(e.key==='h')document.body.classList.toggle('clean');if(e.key==='r')replay()});
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,button')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==='h'&&!q.has('limpo'))document.body.classList.toggle('clean');if(e.key.toLowerCase()==='r'&&!$('#rec').disabled)replay()});
 $('#lang').onclick=()=>{lang=lang==='pt'?'en':'pt';try{localStorage.setItem('lang',lang)}catch{}ui()};
 const mime=window.MediaRecorder&&['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
 if(!mime||!renderer.domElement.captureStream)$('#rec').hidden=true;
@@ -149,10 +149,10 @@ $('#rec').onclick=()=>{
   const b=$('#rec'),chunks=[],stream=renderer.domElement.captureStream(60);
   $('#panel').hidden=true;sound();if(!O.snd)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t.clone()));
   const r=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12e6});
-  b.disabled=true;b.textContent=T[lang].recing;
+  const controls=[...document.querySelectorAll('nav button,#panel input,#panel select')];controls.forEach(x=>x.disabled=true);b.textContent=T[lang].recing;
   r.ondataavailable=e=>chunks.push(e.data);
-  r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const u=URL.createObjectURL(new Blob(chunks,{type:mime})),a=document.createElement('a');a.href=u;a.download='danielpro-intro.'+(mime.includes('mp4')?'mp4':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);b.disabled=false;ui()};
-  replay();r.start();setTimeout(()=>r.stop(),O.dur*1000);
+  r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const u=URL.createObjectURL(new Blob(chunks,{type:mime})),a=document.createElement('a');a.href=u;a.download='danielpro-intro.'+(mime.includes('mp4')?'mp4':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);controls.forEach(x=>x.disabled=false);ui()};
+  r.onerror=()=>{stream.getTracks().forEach(x=>x.stop());controls.forEach(x=>x.disabled=false);ui();alert(lang==='en'?'Recording failed.':'Falha na gravação.')};replay();try{r.start();setTimeout(()=>{if(r.state==='recording')r.stop()},O.dur*1000)}catch{r.onerror()}
 };
 window.__ready=true;
 </script>
