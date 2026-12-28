@@ -33,7 +33,14 @@ button:hover{background:#ffffff30}button:disabled{opacity:.5}
 .lite small{width:100%;color:#b2bde4}
 .lite input{background:#181e35;border:1px solid #656d93;border-radius:10px;color:#fff;padding:10px;max-width:100%;font:inherit}
 .lite button[aria-pressed=true]{color:#14162a;background:#abdcff}
-</style></head>
+</style><style>
+
+#boot canvas{max-width:100%;box-shadow:0 22px 60px #0006;border-radius:14px}#boot .choices:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px;border:1px solid #a6b4d831;background:#141a2cdd;border-radius:16px}#boot .choices :is(button,input),#panel :is(button,input,select){min-height:40px;min-width:0;max-width:100%}#panel{box-shadow:0 12px 45px #0008;backdrop-filter:blur(16px)}@media(max-width:560px){#boot .choices input{width:100%}#boot .choices button{flex:1 0 auto}}
+:is(button,a,input,textarea,select,summary):focus-visible{outline:3px solid var(--accent,#879efa);outline-offset:3px}
+@media(pointer:coarse){button:not(.cell){min-height:40px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,input{transition:none!important}}
+</style>
+</head>
 <body>
 <div id="boot">A carregar…</div>
 <script>
@@ -92,7 +99,7 @@ button:hover{background:#ffffff30}button:disabled{opacity:.5}
     add(en?'Retry 3D':'Tentar 3D',()=>location.reload());
     presets[0].click();
   };
-  const timer=setTimeout(()=>{ if(!window.__ready)preview(); },4500);
+  const timer=setTimeout(()=>{ if(!window.__ready)preview(); },2200);
   const check=setInterval(()=>{
     if(window.__ready){clearTimeout(timer);clearInterval(check);boot.remove()}
     else if(boot.classList.contains('lite'))clearInterval(check);
