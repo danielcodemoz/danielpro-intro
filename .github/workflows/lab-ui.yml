@@ -39,7 +39,11 @@ jobs:
             ok(q('#boot canvas').width===720&&q('#boot input').value==='Teste');
             click('#boot .choices button:nth-of-type(3)');
             ok(q('#boot canvas').width===1280);
-            click('#boot .choices button:nth-of-type(4)')
+            let exported;
+            HTMLAnchorElement.prototype.click=function(){exported=this};
+            click('#boot .choices button:nth-of-type(4)');
+            ok(exported.download==='Intro.png');
+            ok(exported.href.startsWith('data:image/png;base64,iVBOR') && exported.href.length>1000);
             document.documentElement.dataset.labTest='passed';
           });
           </script>`;
