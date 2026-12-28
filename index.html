@@ -21,12 +21,92 @@ button:hover{background:#ffffff30}button:disabled{opacity:.5}
 #panel[hidden],.clean #panel{display:none}#panel label{display:grid;gap:3px}#panel input,#panel select{font:inherit;width:100%;padding:6px 9px;border-radius:9px;border:1px solid #ffffff2a;background:#1b1e3c;color:#fff}
 @media(max-width:700px){#panel{left:10px;right:10px;width:auto;top:auto;bottom:190px;max-height:40dvh}}
 </style>
-<style>nav{width:max-content;max-width:calc(100% - 24px);margin:auto;bottom:max(18px,env(safe-area-inset-bottom));background:#11152be8;border:1px solid #9faaf844;border-radius:18px;padding:9px;box-shadow:0 10px 40px #0006;z-index:4}nav button{border-radius:10px;min-height:43px;background:#252a46;color:#f1f2ff}nav #rec{background:#6b41c8;border-color:#a988ff;font-weight:700}#panel{background:#171b34f2!important;border-color:#8495eb66!important;box-shadow:0 10px 30px #0005;scrollbar-color:#8e9de0 #171a36}#panel input,#panel select{min-height:40px}@media(max-width:700px){nav{width:calc(100% - 18px);max-width:none;gap:5px;padding:7px}nav button{padding:8px 11px;font-size:12px}#panel{bottom:170px!important;max-height:calc(100dvh - 195px)!important}}@media(max-height:400px){#panel{top:8px!important;bottom:90px!important;max-height:none!important}}</style></head>
+<style>nav{width:max-content;max-width:calc(100% - 24px);margin:auto;bottom:max(18px,env(safe-area-inset-bottom));background:#11152be8;border:1px solid #9faaf844;border-radius:18px;padding:9px;box-shadow:0 10px 40px #0006;z-index:4}nav button{border-radius:10px;min-height:43px;background:#252a46;color:#f1f2ff}nav #rec{background:#6b41c8;border-color:#a988ff;font-weight:700}#panel{background:#171b34f2!important;border-color:#8495eb66!important;box-shadow:0 10px 30px #0005;scrollbar-color:#8e9de0 #171a36}#panel input,#panel select{min-height:40px}@media(max-width:700px){nav{width:calc(100% - 18px);max-width:none;gap:5px;padding:7px}nav button{padding:8px 11px;font-size:12px}#panel{bottom:170px!important;max-height:calc(100dvh - 195px)!important}}@media(max-height:400px){#panel{top:8px!important;bottom:90px!important;max-height:none!important}}</style><style>
+#looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#looks button{padding:7px 1px;font-size:12px;border-radius:10px;background:#181c34;color:#fff}#looks button:before{display:block;content:'';height:22px;margin:0 5px 5px;border-radius:6px;background:linear-gradient(125deg,#14c5ef,#9e54ff,#fe675f)}#looks button:nth-child(2):before{background:linear-gradient(135deg,#28dcff,#8139f5)}#looks button:last-child:before{background:linear-gradient(120deg,#ffa740,#dd345e)}#looks [aria-pressed=true]{outline:2px solid #98dcff}
+</style>
+<style>
+#boot.lite{background:#080a18;overflow:auto;place-items:safe center;padding:16px}
+.lite section{width:min(920px,100%);min-width:0}
+.lite .stage{display:grid;place-items:center}
+.lite canvas{width:auto;max-width:100%;height:auto;max-height:60dvh;object-fit:contain;border-radius:18px}
+.lite .choices:not([hidden]){display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:16px}
+.lite small{width:100%;color:#b2bde4}
+.lite input{background:#181e35;border:1px solid #656d93;border-radius:10px;color:#fff;padding:10px;max-width:100%;font:inherit}
+.lite button[aria-pressed=true]{color:#14162a;background:#abdcff}
+</style></head>
 <body>
 <div id="boot">A carregar…</div>
-<script>{const t0=Date.now(),b=document.getElementById("boot");const i=setInterval(()=>{if(window.__ready){b.remove();clearInterval(i)}else if(Date.now()-t0>12000){b.textContent="Não foi possível carregar o 3D. Verifique a ligação à internet e o suporte a WebGL, depois recarregue a página."}},150)}</script>
+<script>
+{
+  const boot = document.getElementById("boot");
+  const params = new URLSearchParams(location.search);
+  const preview = () => {
+    let en = document.documentElement.lang === 'en';
+    try { en = localStorage.getItem('lang') === 'en' || en; } catch {}
+    boot.classList.add('lite');
+    boot.innerHTML = '<section><div class="stage"><canvas width="1280" height="720"></canvas></div><div class="choices"></div></section>';
+    const stage = boot.querySelector('canvas');
+    const controls = boot.querySelector('.choices');
+    if (params.get('limpo')==='1') controls.hidden = true;
+    const colours = [['#0f2246','#64dffa','#fb9673'],['#210f41','#d5b2ff','#72f4eb'],['#30201d','#ffd284','#fd876f']];
+    const title = document.createElement('input');
+    title.maxLength = 28;
+    title.value = ((params.get('a')??'Daniel')+(params.get('b')??'Pro')).slice(0,28);
+    title.setAttribute('aria-label',en?'Name':'Nome');
+    let choice = 0;
+    const paint = () => {
+      const [bg,main,accent]=colours[choice];
+      const ctx=stage.getContext('2d');
+      stage.width=choice===1?720:1280;
+      stage.height=choice===1?1280:720;
+      const w=stage.width,h=stage.height;
+      const wash=ctx.createLinearGradient(0,0,w,h);
+      wash.addColorStop(0,bg);wash.addColorStop(1,'#090b19');
+      ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle=main+'30';ctx.lineWidth=2;
+      for(let i=0;i<20;i++){
+        ctx.beginPath();ctx.arc(w*.93,0,w*.16+i*13,0,Math.PI*2);ctx.stroke();
+      }
+      ctx.fillStyle=accent;ctx.fillRect(w*.455,h*.37,w*.09,8);
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='800 '+(w*.118)+'px system-ui';
+      const ink=ctx.createLinearGradient(w*.15,0,w*.85,0);
+      ink.addColorStop(0,main);ink.addColorStop(1,accent);
+      ctx.fillStyle=ink;ctx.fillText(title.value,w/2,h/2,w*.87);
+      ctx.font='500 30px system-ui';ctx.fillStyle='#fff';
+      ctx.fillText((params.get('tag')||'').slice(0,70),w/2,h*.67,w*.82);
+    };
+    title.oninput=paint;
+    const add = (label,run) => {
+      const btn=document.createElement('button');btn.textContent=label;btn.onclick=run;controls.append(btn);return btn;
+    };
+    const info=document.createElement('small');
+    info.textContent=en?'2D preview · 3D unavailable':'Prévia 2D · 3D indisponível';
+    controls.append(info,title);
+    const presets=['Studio','Reel','Pixel'].map((text,i)=>add(text,()=>{
+      choice=i;presets.forEach((el,n)=>el.setAttribute('aria-pressed',i===n));paint();
+    }));
+    add('↓ PNG',()=>{
+      const a=document.createElement('a');a.download='Intro.png';a.href=stage.toDataURL();a.click();
+    });
+    add(en?'Retry 3D':'Tentar 3D',()=>location.reload());
+    presets[0].click();
+  };
+  const timer=setTimeout(()=>{ if(!window.__ready)preview(); },4500);
+  const check=setInterval(()=>{
+    if(window.__ready){clearTimeout(timer);clearInterval(check);boot.remove()}
+    else if(boot.classList.contains('lite'))clearInterval(check);
+  },150);
+
+}
+</script>
 <noscript><p style="padding:24px">É necessário activar o JavaScript.</p></noscript>
 <form id="panel" hidden>
+  <div id="looks">
+    <button type="button" data-look="0">Studio</button>
+    <button type="button" data-look="1">Reel</button>
+    <button type="button" data-look="2">Pixel</button>
+  </div>
 <label><span data-t="main"></span><input name="a" maxlength="18"></label><label><span data-t="accent"></span><input name="b" maxlength="10"></label>
 <label><span data-t="sub"></span><input name="tag" maxlength="70"></label>
 <label><span data-t="pal"></span><select name="pal"></select></label><label><span data-t="shape"></span><select name="shape"></select></label>
@@ -39,6 +119,7 @@ button:hover{background:#ffffff30}button:disabled{opacity:.5}
 <script type="module">
 // Parâmetros: ?limpo=1 esconde os botões (cabeçalho/iframe) · ?tag=Texto muda o subtítulo
 import * as THREE from 'three';
+if (!document.getElementById("boot")?.classList.contains("lite")) {
 const T={pt:{again:'↻ Repetir',cfg:'⚙ Personalizar',code:'</> Código',copied:'✓ Copiado',main:'Nome',accent:'Parte destacada',sub:'Subtítulo',pal:'Cores',shape:'Forma',fmt:'Formato',dur:'Duração do vídeo (s)',snd:'Som',pals:['Oceano e pôr-do-sol','Moçambique','Néon','Ouro','Monocromático'],shapes:['Cubos','Esferas','Cristais'],snds:['Ligado','Desligado'],rec:'● Gravar vídeo',recing:'A gravar…',hide:'Ocultar botões',tag:'Consultoria · Desenvolvimento · Ensino'},
 en:{again:'↻ Replay',cfg:'⚙ Customise',code:'</> Code',copied:'✓ Copied',main:'Name',accent:'Highlighted part',sub:'Subtitle',pal:'Colours',shape:'Shape',fmt:'Format',dur:'Video length (s)',snd:'Sound',pals:['Ocean & sunset','Mozambique','Neon','Gold','Monochrome'],shapes:['Cubes','Spheres','Crystals'],snds:['On','Off'],rec:'● Record video',recing:'Recording…',hide:'Hide buttons',tag:'Consulting · Development · Teaching'}};
 let lang='pt';try{lang=localStorage.getItem('lang')||'pt'}catch{}
@@ -102,7 +183,24 @@ function resize(){
 const form=$('#panel');for(const k in O)if(k!=='pal'&&k!=='shape'&&k!=='snd')form.elements[k].value=O[k];
 build();addEventListener('resize',resize);resize();ui();
 form.onsubmit=e=>e.preventDefault();
-let deb;form.oninput=e=>{const n=e.target.name;if(n==='dur'||n==='snd'){O[n]=+e.target.value;return}O[n]=['pal','shape','snd','dur'].includes(n)?+e.target.value:e.target.value;clearTimeout(deb);deb=setTimeout(()=>{build();ui();resize();replay()},350)};
+const looks = [
+  {pal:0,shape:1,fmt:'1.7777',dur:10},
+  {pal:2,shape:2,fmt:'0.5625',dur:6},
+  {pal:3,shape:0,fmt:'1.7777',dur:8}
+];
+for(const b of form.querySelectorAll('[data-look]')){
+  b.onclick=()=>{
+    clearTimeout(deb);
+    const look=looks[b.dataset.look];
+    Object.assign(O,look);
+    for(const key in look)form.elements[key].value=look[key];
+    build();ui();resize();replay();
+    for(const other of form.querySelectorAll('[data-look]'))other.setAttribute('aria-pressed',other===b);
+  };
+}
+let deb;form.oninput=e=>{const n=e.target.name;
+  if(['pal','shape','dur','fmt'].includes(n))form.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed','false'));
+  if(n==='dur'||n==='snd'){O[n]=+e.target.value;return}O[n]=['pal','shape','snd','dur'].includes(n)?+e.target.value:e.target.value;clearTimeout(deb);deb=setTimeout(()=>{build();ui();resize();replay()},350)};
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let start=performance.now()-(still?1e5:0);
 const o=new THREE.Object3D(),clamp=v=>Math.min(1,Math.max(0,v)),ease=v=>1-Math.pow(1-v,4);
@@ -149,12 +247,13 @@ $('#rec').onclick=()=>{
   const b=$('#rec'),chunks=[],stream=renderer.domElement.captureStream(60);
   $('#panel').hidden=true;sound();if(!O.snd)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t.clone()));
   const r=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12e6});
-  const controls=[...document.querySelectorAll('nav button,#panel input,#panel select')];controls.forEach(x=>x.disabled=true);b.textContent=T[lang].recing;
+  const controls=[...document.querySelectorAll('nav button,#panel button,#panel input,#panel select')];controls.forEach(x=>x.disabled=true);b.textContent=T[lang].recing;
   r.ondataavailable=e=>chunks.push(e.data);
   r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const u=URL.createObjectURL(new Blob(chunks,{type:mime})),a=document.createElement('a');a.href=u;a.download='danielpro-intro.'+(mime.includes('mp4')?'mp4':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);controls.forEach(x=>x.disabled=false);ui()};
   r.onerror=()=>{stream.getTracks().forEach(x=>x.stop());controls.forEach(x=>x.disabled=false);ui();alert(lang==='en'?'Recording failed.':'Falha na gravação.')};replay();try{r.start();setTimeout(()=>{if(r.state==='recording')r.stop()},O.dur*1000)}catch{r.onerror()}
 };
 window.__ready=true;
+}
 </script>
 <style>
 dialog{margin:auto;max-width:min(420px,92vw);border:1px solid #ffffff33;border-radius:18px;background:#10182a;color:#fff;padding:22px;font:15px/1.6 system-ui,sans-serif}dialog::backdrop{background:#000a}dialog ul{margin:10px 0 14px 18px}dialog a{color:#8fc7ff}dialog button{background:#ffffff1c;color:#fff;border:0;border-radius:99px;padding:8px 18px;cursor:pointer}
