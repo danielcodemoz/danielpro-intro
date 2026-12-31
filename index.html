@@ -40,6 +40,9 @@ button:hover{background:#ffffff30}button:disabled{opacity:.5}
 @media(pointer:coarse){button:not(.cell){min-height:40px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button,a,input{transition:none!important}}
 </style>
+<style>
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #83d6ff;outline-offset:3px}#panel{max-height:calc(100dvh - 110px);overflow:auto;overscroll-behavior:contain}#panel[hidden]{display:none}#boot .choices button{min-height:42px}nav button:disabled{opacity:.58}nav #rec:disabled{opacity:1}@media(max-width:640px){#panel{max-width:calc(100vw - 28px)}#panel input,#panel select{font-size:16px}}
+</style>
 </head>
 <body>
 <div id="boot">A carregar…</div>
@@ -100,9 +103,18 @@ button:hover{background:#ffffff30}button:disabled{opacity:.5}
     presets[0].click();
   };
   const timer=setTimeout(()=>{ if(!window.__ready)preview(); },2200);
+  let interacted=false;
+  boot.addEventListener('pointerdown',()=>interacted=true);
+  boot.addEventListener('keydown',()=>interacted=true);
   const check=setInterval(()=>{
-    if(window.__ready){clearTimeout(timer);clearInterval(check);boot.remove()}
-    else if(boot.classList.contains('lite'))clearInterval(check);
+    if(window.__ready){
+      clearTimeout(timer);clearInterval(check);
+      if(!interacted || !boot.classList.contains('lite')){boot.remove();return}
+      const open=document.createElement('button');
+      open.textContent=document.documentElement.lang==='en'?'Open 3D':'Abrir 3D';
+      open.onclick=()=>boot.remove();
+      boot.querySelector('.choices').append(open);
+    }
   },150);
 
 }
@@ -239,7 +251,20 @@ function sound(){
   note(60,0,3.4,'sawtooth',.18,420);[261.6,329.6,392,523.3].forEach((f,i)=>note(f,3.3+i*.09,3,'triangle',.3));note(65.4,3.3,2.6,'sine',.8);note(1046,3.9,1.4,'sine',.15,2093);
 }
 $('#again').onclick=()=>{replay();sound()};
-$('#cfg').onclick=()=>$('#panel').hidden=!$('#panel').hidden;
+const settingsPanel=$('#panel'), togglePanel=$('#cfg');
+togglePanel.setAttribute('aria-controls','panel');
+togglePanel.setAttribute('aria-expanded',String(!settingsPanel.hidden));
+settingsPanel.addEventListener('submit',e=>e.preventDefault());
+function settingsOpen(open){
+  settingsPanel.hidden=!open;
+  togglePanel.setAttribute('aria-expanded',String(open));
+}
+togglePanel.onclick=()=>settingsOpen(settingsPanel.hidden);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!settingsPanel.hidden&&!document.querySelector('dialog[open]')){
+    settingsOpen(false);togglePanel.focus();
+  }
+});
 $('#png').onclick=()=>{renderer.render(scene,cam);const a=document.createElement('a');a.href=renderer.domElement.toDataURL('image/png');a.download='danielpro.png';document.body.append(a);a.click();a.remove()};
 $('#code').onclick=async()=>{const u=new URL(location.href);u.search='';u.searchParams.set('limpo','1');for(const k of ['a','b','tag','pal','shape'])if(O[k]!==''&&O[k]!==0)u.searchParams.set(k,O[k]);
   const code=`<iframe src="${u.href.replace(/&/g,'&amp;')}" title="DanielPro" style="width:100%;aspect-ratio:16/6;border:0" loading="lazy"></iframe>`;
@@ -251,13 +276,36 @@ $('#lang').onclick=()=>{lang=lang==='pt'?'en':'pt';try{localStorage.setItem('lan
 const mime=window.MediaRecorder&&['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
 if(!mime||!renderer.domElement.captureStream)$('#rec').hidden=true;
 $('#rec').onclick=()=>{
-  const b=$('#rec'),chunks=[],stream=renderer.domElement.captureStream(60);
-  $('#panel').hidden=true;sound();if(!O.snd)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t.clone()));
-  const r=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12e6});
-  const controls=[...document.querySelectorAll('nav button,#panel button,#panel input,#panel select')];controls.forEach(x=>x.disabled=true);b.textContent=T[lang].recing;
-  r.ondataavailable=e=>chunks.push(e.data);
-  r.onstop=()=>{stream.getTracks().forEach(x=>x.stop());const u=URL.createObjectURL(new Blob(chunks,{type:mime})),a=document.createElement('a');a.href=u;a.download='danielpro-intro.'+(mime.includes('mp4')?'mp4':'webm');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);controls.forEach(x=>x.disabled=false);ui()};
-  r.onerror=()=>{stream.getTracks().forEach(x=>x.stop());controls.forEach(x=>x.disabled=false);ui();alert(lang==='en'?'Recording failed.':'Falha na gravação.')};replay();try{r.start();setTimeout(()=>{if(r.state==='recording')r.stop()},O.dur*1000)}catch{r.onerror()}
+  const b=$('#rec'),chunks=[];
+  const controls=[...document.querySelectorAll('nav button,#panel button,#panel input,#panel select')].filter(el=>!el.disabled);
+  const wasOpen=!settingsPanel.hidden;
+  let stream, finished=false, timeout;
+  function finish(success) {
+    if(finished)return;
+    finished=true;
+    clearTimeout(timeout);
+    stream?.getTracks().forEach(t=>t.stop());
+    controls.forEach(el=>el.disabled=false);
+    settingsOpen(wasOpen);
+    ui();
+    if(!success||!chunks.length){alert(lang==='en'?'Recording failed. Try PNG.':'A gravação falhou. Experimenta o PNG.');return}
+    const u=URL.createObjectURL(new Blob(chunks,{type:mime})),a=document.createElement('a');
+    a.href=u;a.download='danielpro-intro.'+(mime.includes('mp4')?'mp4':'webm');
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  }
+  try {
+    stream=renderer.domElement.captureStream(60);
+    settingsOpen(false);sound();
+    if(!O.snd)dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t.clone()));
+    const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12e6});
+    controls.forEach(el=>el.disabled=true);
+    b.textContent=T[lang].recing;
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    recorder.onstop=()=>finish(true);
+    recorder.onerror=()=>finish(false);
+    replay();recorder.start();
+    timeout=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},O.dur*1000);
+  }catch{finish(false)}
 };
 window.__ready=true;
 }
